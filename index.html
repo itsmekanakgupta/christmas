@@ -450,7 +450,7 @@ let embedded={};
 try{embedded=JSON.parse($('wish-data').textContent)||{};}catch{}
 const readValue=(key,max,fallback='')=>String(query.has(key)?query.get(key):Object.hasOwn(embedded,key)?embedded[key]:fallback).slice(0,max);
 let recipient=readValue('to',60),sender=readValue('from',60,HANDLE),note=readValue('note',1200,DEFAULT_MESSAGE),signoff=readValue('signoff',80,DEFAULT_SIGNOFF);
-let received=Boolean(query.has('wish')||embedded.wish);
+let received = Boolean(   query.has('wish') ||   ['to', 'from', 'note', 'signoff'].some(key => query.has(key)) ||   embedded.wish );
 const hosted=location.protocol==='http:'||location.protocol==='https:';
 $('share-hint').textContent=hosted?'Your card updates as you type. Click Share wish link to copy your personalized link, then paste it anywhere. Anyone with the link can read your wish.':'Local preview: upload this file to GitHub Pages to create shareable links. The link will be copied automatically when you click Share wish link on the hosted website.';
 function updateCard(){
@@ -488,7 +488,23 @@ $('open-editor').addEventListener('click',()=>{if(received){recipient='';sender=
 $('close-editor').addEventListener('click',()=>{setEditor(false);feedback('');});
 for(const id of ['name-input','sender-input','note-input','signoff-input'])$(id).addEventListener('input',readInputs);
 $('editor').addEventListener('submit',e=>{e.preventDefault();readInputs();});
-function wishData(){return {wish:true,to:recipient.trim(),from:sender.trim(),note:note.trim(),signoff:signoff.trim()};}
+function wishData(){
+  const data = {};
+
+  if(recipient.trim() !== '')
+    data.to = recipient.trim();
+
+  if(sender.trim() !== HANDLE)
+    data.from = sender.trim();
+
+  if(note.trim() !== DEFAULT_MESSAGE)
+    data.note = note.trim();
+
+  if(signoff.trim() !== DEFAULT_SIGNOFF)
+    data.signoff = signoff.trim();
+
+  return data;
+}
 function wishURL(){
   const url=new URL(location.href);url.search='';url.hash='';
   for(const [key,value] of Object.entries(wishData()))url.searchParams.set(key,String(value));
