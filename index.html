@@ -50,7 +50,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 #editor{display:grid;gap:10px}.field-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}@media(max-width:380px){.field-pair{grid-template-columns:1fr}}
 #editor label{font-size:11px;color:#9cb2a4;display:block;margin-bottom:5px}
 input,textarea{width:100%;border:1px solid #34473e;background:#080d11;color:#ebeee7;border-radius:3px;padding:9px 11px;font-size:13px;line-height:1.5}
-textarea{resize:vertical;min-height:65px;max-height:180px}
+textarea{   resize:none;   min-height:65px;   max-height:none;   overflow-y:hidden; }
 input::placeholder,textarea::placeholder{color:#788a82}
 .button-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .hint,#feedback{font-size:11px;line-height:1.55;color:#8b9c91;margin:0}
@@ -469,12 +469,26 @@ function syncInputs(){
   $('signoff-input').value=signoff;
   updateCard();
 }
+  function resizeWishBox(){
+  const box = $('note-input');
+  if(!$('editor').hidden){
+    box.style.height = 'auto';
+    box.style.height = (box.scrollHeight + 2) + 'px';
+  }
+}
+
+$('note-input').addEventListener('input', resizeWishBox);
+window.addEventListener('resize', resizeWishBox);
+  
 function setEditor(open){
   $('editor').hidden=!open;
   $('open-editor').hidden=open;
   $('open-editor').textContent=received?'[ Create a wish of your own ]':'[ Personalize a wish ]';
   $('default-invite').hidden=received||open;
-  if(open)$('name-input').focus();
+  if(open){
+  resizeWishBox();
+  $('name-input').focus();
+  }
 }
 function readInputs(){
   recipient=$('name-input').value.slice(0,60);
@@ -484,7 +498,7 @@ function readInputs(){
   updateCard();
 }
 function feedback(text){$('feedback').textContent=text;$('manual-link').hidden=true;}
-$('open-editor').addEventListener('click',()=>{if(received){recipient='';sender='';note=DEFAULT_MESSAGE;signoff=DEFAULT_SIGNOFF;received=false;syncInputs();}setEditor(true);feedback('');});
+let hasStartedOwnWish = false;  $('open-editor').addEventListener('click',()=>{   if(received){     sender = recipient.trim();     recipient = '';     note = DEFAULT_MESSAGE;     signoff = DEFAULT_SIGNOFF;     received = false;     hasStartedOwnWish = true;     syncInputs();   }else if(!hasStartedOwnWish){     sender = '';     hasStartedOwnWish = true;     syncInputs();   }    setEditor(true);   feedback(''); });
 $('close-editor').addEventListener('click',()=>{setEditor(false);feedback('');});
 for(const id of ['name-input','sender-input','note-input','signoff-input'])$(id).addEventListener('input',readInputs);
 $('editor').addEventListener('submit',e=>{e.preventDefault();readInputs();});
